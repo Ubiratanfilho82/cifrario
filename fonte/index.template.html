@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Meu Cifrário</title>
+<style>
+:root{--bg:#14161a;--panel:#1d2026;--line:#2c3038;--txt:#e9e6df;--muted:#9a978f;--chord:#f2a541;--accent:#f2a541;--danger:#e0605a}
+body.claro{--bg:#faf8f3;--panel:#fff;--line:#e2ddd2;--txt:#222;--muted:#77736a;--chord:#b4560b;--accent:#b4560b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{flex:1;margin:0;font-size:18px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.btn{min-height:40px;min-width:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1208;font-weight:650}
+.btn.danger{color:var(--danger)}
+.btn.on{border-color:var(--accent);color:var(--accent)}
+.view{display:none}.view.active{display:block}
+main{padding:12px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.search{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.list{list-style:none;margin:12px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.list li .t{flex:1;min-width:0}.list li .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list li .t span{font-size:13px;color:var(--muted)}
+.key-badge{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--chord);min-width:44px;text-align:right}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:52px;padding:0 20px;border-radius:26px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+/* barra de controle da música */
+#v-song header{position:static}
+.toolbar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
+.toolbar select{min-height:40px;border:1px solid var(--accent);border-radius:10px;background:var(--panel);padding:0 8px;font-weight:700;color:var(--chord)}
+.toolbar .sep{flex:1}
+.toolbar .btn{padding:0 9px}
+.toolbar label{font-size:13px;color:var(--muted)}
+.field{display:none;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.field.show{display:block}
+.field .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.field .chip{font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:3px 7px;background:var(--panel)}
+.field .chip i{font-style:normal;color:var(--muted);font-size:11px;margin-right:4px}
+.field .chip b{color:var(--chord)}
+.sheet{margin:0;padding:14px 12px calc(40vh) 12px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;font-size:var(--fs,15px);line-height:1.35;white-space:pre;overflow-x:auto}
+.sheet .c{color:var(--chord);font-weight:700}
+.sheet .lb{color:var(--muted);font-weight:700}
+.sheet.wrap{white-space:pre-wrap}
+/* editor */
+.form label{display:block;margin:12px 0 4px;font-size:14px;color:var(--muted)}
+.form input,.form select,.form textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.form textarea{min-height:50vh;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.hint{font-size:13px;color:var(--muted);margin:6px 0}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.menu{display:none;position:absolute;right:10px;top:56px;z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.menu.show{display:block}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px;border-radius:8px;cursor:pointer}
+.menu button:active{background:var(--line)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- BIBLIOTECA -->
+<section id="v-lib" class="view active">
+  <header>
+    <h1>Meu Cifrário<small id="lib-count"></small></h1>
+    <button class="btn" id="b-menu" aria-label="Menu">⋮</button>
+  </header>
+  <div class="menu" id="menu">
+    <button id="m-sync">Entrar com Google para sincronizar</button>
+    <button id="m-export">Salvar cópia de segurança</button>
+    <button id="m-import">Restaurar cópia de segurança</button>
+    <button id="m-theme">Alternar tema claro/escuro</button>
+  </div>
+  <input type="file" id="f-import" accept=".json,application/json" hidden>
+  <main>
+    <input class="search" id="q" type="search" placeholder="Buscar música ou artista">
+    <ul class="list" id="list"></ul>
+    <div class="empty" id="empty" hidden>Nenhuma música. Toque em “+ Nova” e cole a cifra.</div>
+  </main>
+  <button class="btn primary fab" id="b-new">+ Nova</button>
+</section>
+
+<!-- MÚSICA -->
+<section id="v-song" class="view">
+  <header>
+    <button class="btn" id="b-back" aria-label="Voltar">←</button>
+    <h1 id="s-title"></h1>
+    <button class="btn" id="b-edit">Editar</button>
+  </header>
+  <div class="toolbar">
+    <label for="s-key">Tom</label>
+    <select id="s-key" aria-label="Tom"></select>
+    <button class="btn" id="b-down" aria-label="Meio tom abaixo">−½</button>
+    <button class="btn" id="b-up" aria-label="Meio tom acima">+½</button>
+    <button class="btn" id="b-orig" title="Voltar ao tom original">Orig.</button>
+    <span class="sep"></span>
+    <button class="btn" id="b-fminus" aria-label="Diminuir letra">A−</button>
+    <button class="btn" id="b-fplus" aria-label="Aumentar letra">A+</button>
+    <button class="btn" id="b-field" aria-label="Campo harmônico">Campo</button>
+    <button class="btn" id="b-scroll" aria-label="Rolagem automática">▶</button>
+  </div>
+  <div class="field" id="field"></div>
+  <pre class="sheet" id="sheet"></pre>
+</section>
+
+<!-- EDITOR -->
+<section id="v-edit" class="view">
+  <header>
+    <button class="btn" id="b-cancel" aria-label="Cancelar">←</button>
+    <h1 id="e-head">Nova música</h1>
+    <button class="btn primary" id="b-save">Salvar</button>
+  </header>
+  <main class="form">
+    <label for="e-title">Título</label>
+    <input id="e-title" autocomplete="off">
+    <label for="e-artist">Artista</label>
+    <input id="e-artist" autocomplete="off">
+    <label for="e-key">Tom original</label>
+    <select id="e-key"></select>
+    <p class="hint" id="e-keyhint"></p>
+    <label for="e-body">Cifra (acordes na linha de cima, letra embaixo)</label>
+    <textarea id="e-body" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Cole aqui. Exemplo:&#10;&#10;[Intro] G  D  Em  C&#10;&#10;G          D&#10;  Primeira linha da letra&#10;Em         C&#10;  Segunda linha da letra"></textarea>
+    <p class="hint">Também aceita acordes entre colchetes no meio da letra: <code>Eu [G]canto a[D]qui</code>. Uma linha “Tom: G” no texto define o tom original.</p>
+    <div class="actions">
+      <button class="btn danger" id="b-del" hidden>Excluir música</button>
+    </div>
+  </main>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="firebase-sync.js"></script>
+<script>
+/*CORE*/
+</script>
+<script>
+(function () {
+  'use strict';
+  var STORE = 'cifrario.v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { songs: [], current: null, editing: null, scroll: null };
+
+  var SAMPLE = /*SAMPLE*/;
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function load() {
+    try { state.songs = JSON.parse(localStorage.getItem(STORE)) || null; } catch (e) { state.songs = null; }
+    if (!Array.isArray(state.songs)) {
+      state.songs = [{ id: 'exemplo', title: 'Manhã de Sol (exemplo)', artist: 'Música de teste', key: 'G', body: Cifra.normalize(SAMPLE).body, view: null, updatedAt: 0, deleted: false }];
+      save();
+    }
+    if (localStorage.getItem(STORE + '.tema') === 'claro') document.body.classList.add('claro');
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(state.songs)); }
+    catch (e) { toast('Não foi possível salvar no aparelho'); }
+  }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+  function show(id) {
+    ['v-lib', 'v-song', 'v-edit'].forEach(function (v) { $(v).classList.toggle('active', v === id); });
+    window.scrollTo(0, 0);
+    if (id !== 'v-song') stopScroll();
+    wake(id === 'v-song');
+  }
+  function live() { return state.songs.filter(function (s) { return !s.deleted; }); }
+  // Marca a música como alterada agora e envia para a nuvem (fica na fila se estiver sem internet)
+  function touch(s) {
+    s.updatedAt = Date.now();
+    save();
+    if (window.Sync && Sync.signedIn()) Sync.put(clean(s)).catch(function () {});
+  }
+  function clean(s) {
+    return { id: s.id, title: s.title || '', artist: s.artist || '', key: s.key, body: s.body || '',
+      view: s.view ? { key: s.view.key, fs: s.view.fs || 15 } : null, updatedAt: s.updatedAt || 0, deleted: !!s.deleted };
+  }
+  function find(id) { return state.songs.filter(function (s) { return s.id === id; })[0]; }
+  function isMinor(k) { var p = Cifra.parseKey(k); return p && p.minor; }
+  function fillKeys(sel, minor, value) {
+    sel.innerHTML = '';
+    (minor ? Cifra.MINOR_KEYS : Cifra.MAJOR_KEYS).forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o);
+    });
+    sel.value = value;
+  }
+
+  // ---------- Biblioteca ----------
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function renderList() {
+    var q = norm($('q').value);
+    var items = live().sort(function (a, b) { return norm(a.title).localeCompare(norm(b.title)); })
+      .filter(function (s) { return !q || norm(s.title + ' ' + s.artist).indexOf(q) >= 0; });
+    var ul = $('list'); ul.innerHTML = '';
+    items.forEach(function (s) {
+      var li = document.createElement('li');
+      var t = document.createElement('div'); t.className = 't';
+      var b = document.createElement('b'); b.textContent = s.title || '(sem título)';
+      var sp = document.createElement('span'); sp.textContent = s.artist || '';
+      t.appendChild(b); t.appendChild(sp);
+      var k = document.createElement('span'); k.className = 'key-badge';
+      k.textContent = (s.view && s.view.key) || s.key;
+      li.appendChild(t); li.appendChild(k);
+      li.addEventListener('click', function () { openSong(s.id); });
+      ul.appendChild(li);
+    });
+    var n = live().length;
+    $('empty').hidden = n > 0;
+    $('lib-count').textContent = n + (n === 1 ? ' música' : ' músicas') + ' · ' + syncLabel();
+  }
+
+  // ---------- Música ----------
+  function openSong(id) {
+    var s = find(id); if (!s) return;
+    state.current = s;
+    s.view = s.view || { key: s.key, fs: 15 };
+    $('s-title').innerHTML = '';
+    $('s-title').appendChild(document.createTextNode(s.title || '(sem título)'));
+    var sm = document.createElement('small'); sm.textContent = (s.artist ? s.artist + ' · ' : '') + 'original em ' + s.key;
+    $('s-title').appendChild(sm);
+    fillKeys($('s-key'), isMinor(s.key), s.view.key);
+    show('v-song');
+    drawSong();
+  }
+  function drawSong() {
+    var s = state.current; if (!s) return;
+    var lines = Cifra.render(s.body, s.key, s.view.key);
+    var pre = $('sheet'); pre.innerHTML = '';
+    pre.style.setProperty('--fs', (s.view.fs || 15) + 'px');
+    $('s-key').value = s.view.key;
+    lines.forEach(function (l, i) {
+      if (l.type === 'chord') {
+        // acordes destacados, espaços preservados
+        l.text.split(/(\S+)/).forEach(function (part) {
+          if (!part) return;
+          if (/\S/.test(part) && Cifra.parseChord(part)) {
+            var b = document.createElement('span'); b.className = 'c'; b.textContent = part; pre.appendChild(b);
+          } else if (/^\[.*\]$/.test(part)) {
+            var lab = document.createElement('span'); lab.className = 'lb'; lab.textContent = part; pre.appendChild(lab);
+          } else pre.appendChild(document.createTextNode(part));
+        });
+      } else if (l.type === 'label') {
+        var lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = l.text; pre.appendChild(lb);
+      } else pre.appendChild(document.createTextNode(l.text));
+      if (i < lines.length - 1) pre.appendChild(document.createTextNode('\n'));
+    });
+    $('b-orig').classList.toggle('on', s.view.key !== s.key);
+    drawField(lines);
+  }
+  function drawField(lines) {
+    var f = $('field'); f.innerHTML = '';
+    var s = state.current;
+    var t1 = document.createElement('div'); t1.textContent = 'Campo harmônico de ' + s.view.key;
+    var r1 = document.createElement('div'); r1.className = 'row';
+    Cifra.harmonicField(s.view.key).forEach(function (d) {
+      var c = document.createElement('span'); c.className = 'chip';
+      var i = document.createElement('i'); i.textContent = d.degree;
+      var b = document.createElement('b'); b.textContent = d.chord;
+      c.appendChild(i); c.appendChild(b); r1.appendChild(c);
+    });
+    var t2 = document.createElement('div'); t2.textContent = 'Acordes desta música neste tom';
+    var r2 = document.createElement('div'); r2.className = 'row';
+    Cifra.chordsUsed(lines).forEach(function (ch) {
+      var c = document.createElement('span'); c.className = 'chip';
+      var b = document.createElement('b'); b.textContent = ch; c.appendChild(b); r2.appendChild(c);
+    });
+    f.appendChild(t1); f.appendChild(r1); f.appendChild(t2); f.appendChild(r2);
+  }
+  function setKey(k) {
+    var s = state.current; s.view.key = k; $('s-key').value = k; touch(s); drawSong();
+  }
+  function stepKey(d) {
+    var s = state.current, list = isMinor(s.key) ? Cifra.MINOR_KEYS : Cifra.MAJOR_KEYS;
+    var i = list.indexOf(s.view.key); if (i < 0) i = 0;
+    setKey(list[(i + d + 12) % 12]);
+  }
+  function stopScroll() {
+    if (state.scroll) { cancelAnimationFrame(state.scroll.raf); state.scroll = null; }
+    $('b-scroll').textContent = '▶'; $('b-scroll').classList.remove('on');
+  }
+  function toggleScroll() {
+    if (state.scroll) {
+      // toques repetidos aumentam a velocidade; depois da máxima, para
+      if (state.scroll.speed >= 4) { stopScroll(); return; }
+      state.scroll.speed++; $('b-scroll').textContent = '▶' + state.scroll.speed; return;
+    }
+    var sc = state.scroll = { speed: 1, last: performance.now(), acc: 0 };
+    $('b-scroll').textContent = '▶1'; $('b-scroll').classList.add('on');
+    (function tick(now) {
+      if (state.scroll !== sc) return;
+      sc.acc += (now - sc.last) * sc.speed * 0.012; sc.last = now;
+      if (sc.acc >= 1) { var px = Math.floor(sc.acc); sc.acc -= px; window.scrollBy(0, px); }
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) { stopScroll(); return; }
+      sc.raf = requestAnimationFrame(tick);
+    })(sc.last);
+  }
+  var wakeLock = null;
+  function wake(on) {
+    if (!('wakeLock' in navigator)) return;
+    if (on && !wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; w.addEventListener('release', function () { wakeLock = null; }); }).catch(function () {});
+    if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && $('v-song').classList.contains('active')) wake(true);
+  });
+
+  // ---------- Editor ----------
+  function openEditor(s) {
+    state.editing = s || null;
+    $('e-head').textContent = s ? 'Editar música' : 'Nova música';
+    $('e-title').value = s ? s.title : '';
+    $('e-artist').value = s ? s.artist : '';
+    $('e-body').value = s ? s.body : '';
+    $('b-del').hidden = !s;
+    var k = s ? s.key : 'C';
+    fillEditorKeys(k);
+    $('e-key').dataset.auto = s ? '0' : '1';
+    $('e-keyhint').textContent = s ? '' : 'Detectado automaticamente pelo primeiro acorde. Confira e corrija se precisar.';
+    show('v-edit');
+  }
+  function fillEditorKeys(value) {
+    var sel = $('e-key'); sel.innerHTML = '';
+    Cifra.MAJOR_KEYS.concat(Cifra.MINOR_KEYS).forEach(function (k) {
+      var o = document.createElement('option'); o.value = k; o.textContent = k + (isMinor(k) ? ' (menor)' : ''); sel.appendChild(o);
+    });
+    sel.value = value;
+  }
+  function autoKey() {
+    if ($('e-key').dataset.auto !== '1') return;
+    var n = Cifra.normalize($('e-body').value);
+    if (!n.body.trim()) return;
+    var k = n.key ? Cifra.canonicalKey(Cifra.parseKey(n.key).root, Cifra.parseKey(n.key).minor) : Cifra.detectKey(n.body);
+    $('e-key').value = k;
+    $('e-keyhint').textContent = n.key ? 'Tom lido da linha “Tom:” do texto.' : 'Tom detectado pelo primeiro acorde (' + k + '). Confira e corrija se precisar.';
+  }
+  function saveEditor() {
+    var n = Cifra.normalize($('e-body').value);
+    var title = $('e-title').value.trim();
+    if (!title) { toast('Dê um título à música'); $('e-title').focus(); return; }
+    if (!n.body.trim()) { toast('Cole a cifra da música'); $('e-body').focus(); return; }
+    var key = $('e-key').value;
+    var s = state.editing;
+    if (s) {
+      var shift = Cifra.semitones(s.key, s.view ? s.view.key : s.key);
+      s.title = title; s.artist = $('e-artist').value.trim(); s.body = n.body;
+      if (s.key !== key) {
+        // mantém o mesmo deslocamento escolhido antes, agora a partir do novo tom original
+        var p = Cifra.parseKey(key);
+        s.key = key; s.view = { key: Cifra.canonicalKey(p.root + shift, p.minor), fs: (s.view && s.view.fs) || 15 };
+      }
+    } else {
+      s = { id: uid(), title: title, artist: $('e-artist').value.trim(), key: key, body: n.body, view: null };
+      state.songs.push(s);
+    }
+    touch(s); renderList(); openSong(s.id); toast('Música salva');
+  }
+
+  // ---------- Backup ----------
+  function exportBackup() {
+    var blob = new Blob([JSON.stringify({ app: 'cifrario', versao: 1, musicas: live().map(clean) }, null, 1)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cifrario-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function importBackup(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var data = JSON.parse(r.result), list = Array.isArray(data) ? data : data.musicas;
+        if (!Array.isArray(list)) throw 0;
+        var added = 0;
+        list.forEach(function (m) {
+          if (!m || typeof m.body !== 'string' || !Cifra.parseKey(m.key)) return;
+          var exists = live().some(function (s) { return s.title === m.title && s.body === m.body; });
+          if (exists) return;
+          var ns = { id: uid(), title: String(m.title || ''), artist: String(m.artist || ''), key: m.key, body: m.body, view: null };
+          state.songs.push(ns); touch(ns);
+          added++;
+        });
+        save(); renderList(); toast(added + ' música(s) importada(s)');
+      } catch (e) { toast('Arquivo de backup inválido'); }
+    };
+    r.readAsText(file);
+  }
+
+  // ---------- Eventos ----------
+  $('q').addEventListener('input', renderList);
+  $('b-new').addEventListener('click', function () { openEditor(null); });
+  $('b-back').addEventListener('click', function () { renderList(); show('v-lib'); });
+  $('b-edit').addEventListener('click', function () { openEditor(state.current); });
+  $('s-key').addEventListener('change', function () { setKey(this.value); });
+  $('b-up').addEventListener('click', function () { stepKey(1); });
+  $('b-down').addEventListener('click', function () { stepKey(-1); });
+  $('b-orig').addEventListener('click', function () { setKey(state.current.key); });
+  $('b-fplus').addEventListener('click', function () { var v = state.current.view; v.fs = Math.min(30, (v.fs || 15) + 1); touch(state.current); drawSong(); });
+  $('b-fminus').addEventListener('click', function () { var v = state.current.view; v.fs = Math.max(9, (v.fs || 15) - 1); touch(state.current); drawSong(); });
+  $('b-field').addEventListener('click', function () { $('field').classList.toggle('show'); this.classList.toggle('on'); });
+  $('b-scroll').addEventListener('click', toggleScroll);
+  $('sheet').addEventListener('click', function () { if (state.scroll) stopScroll(); });
+  $('b-cancel').addEventListener('click', function () { if (state.editing) openSong(state.editing.id); else { renderList(); show('v-lib'); } });
+  $('b-save').addEventListener('click', saveEditor);
+  $('e-body').addEventListener('input', autoKey);
+  $('e-key').addEventListener('change', function () { this.dataset.auto = '0'; $('e-keyhint').textContent = ''; });
+  $('b-del').addEventListener('click', function () {
+    var s = state.editing; if (!s) return;
+    if (!confirm('Excluir “' + s.title + '”? Não dá para desfazer.')) return;
+    s.deleted = true; s.body = ''; touch(s); renderList(); show('v-lib'); toast('Música excluída');
+  });
+  $('b-menu').addEventListener('click', function (e) { e.stopPropagation(); $('menu').classList.toggle('show'); });
+  document.addEventListener('click', function () { $('menu').classList.remove('show'); });
+  $('m-export').addEventListener('click', exportBackup);
+  $('m-import').addEventListener('click', function () { $('f-import').click(); });
+  $('f-import').addEventListener('change', function () { if (this.files[0]) importBackup(this.files[0]); this.value = ''; });
+  $('m-theme').addEventListener('click', function () {
+    var claro = document.body.classList.toggle('claro');
+    localStorage.setItem(STORE + '.tema', claro ? 'claro' : 'escuro');
+  });
+
+  // ---------- Sincronização ----------
+  var who = null;
+  function syncLabel() {
+    if (!window.Sync || !Sync.available) return 'só neste aparelho';
+    return who ? 'sincronizado (' + (who.email || who.name) + ')' : 'não sincronizado';
+  }
+  function mergeRemote(list) {
+    var changed = false, remote = {};
+    list.forEach(function (r) {
+      if (!r || !r.id) return;
+      remote[r.id] = r;
+      var l = find(r.id);
+      if (!l) { state.songs.push(r); changed = true; }
+      else if ((r.updatedAt || 0) > (l.updatedAt || 0)) {
+        Object.keys(r).forEach(function (k) { l[k] = r[k]; }); changed = true;
+      }
+    });
+    // envia o que só existe aqui ou está mais novo aqui
+    state.songs.forEach(function (l) {
+      var r = remote[l.id];
+      if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) Sync.put(clean(l)).catch(function () {});
+    });
+    if (changed) {
+      save(); renderList();
+      if (state.current && $('v-song').classList.contains('active')) {
+        if (state.current.deleted) show('v-lib'); else drawSong();
+      }
+    }
+  }
+  function setupSync() {
+    var cfg = window.FIREBASE_CONFIG;
+    if (!window.Sync || !cfg) { $('m-sync').hidden = true; return; }
+    try {
+      Sync.init(cfg, {
+        user: function (u) {
+          who = u;
+          $('m-sync').textContent = u ? 'Sair da conta Google (' + (u.email || u.name) + ')' : 'Entrar com Google para sincronizar';
+          renderList();
+        },
+        songs: mergeRemote,
+        error: function (e) { console.error(e); toast('Sincronização: ' + ((e && e.code) || 'erro')); }
+      });
+    } catch (e) { console.error(e); $('m-sync').hidden = true; }
+  }
+  $('m-sync').addEventListener('click', function () {
+    if (!navigator.onLine) { toast('Precisa de internet para entrar'); return; }
+    if (who) { if (confirm('Sair da conta? As músicas continuam neste aparelho.')) Sync.signOut(); return; }
+    Sync.signIn().catch(function (e) { toast('Não foi possível entrar: ' + ((e && e.code) || 'erro')); });
+  });
+
+  load(); setupSync(); renderList();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
